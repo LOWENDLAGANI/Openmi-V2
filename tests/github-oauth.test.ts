@@ -139,6 +139,19 @@ test("the callback refuses a code that does not match the state cookie", () => {
   expect(CALLBACK).not.toContain("state !== expected");
 });
 
+test("the start route hops to the callback origin before minting the state cookie", () => {
+  // If NEXT_PUBLIC_SITE_URL points at the apex domain while the browser is on
+  // www (or a preview URL), minting the host-only state cookie on the wrong
+  // origin leaves it missing on the callback — producing an OAuth state mismatch.
+  expect(AUTHORIZE).toContain("const redirectOrigin = new URL(redirectUri).origin");
+  expect(AUTHORIZE).toContain("if (redirectOrigin !== origin)");
+  expect(AUTHORIZE.indexOf("if (redirectOrigin !== origin)")).toBeLessThan(
+    AUTHORIZE.indexOf("response.cookies.set(STATE_COOKIE")
+  );
+  expect(AUTHORIZE).toContain('"cache-control", "no-store"');
+  expect(CALLBACK).toContain('"cache-control", "no-store"');
+});
+
 test("the connect panel leads with OAuth and keeps the token form as a fallback", () => {
   expect(PANEL).toContain('href="/auth/github"');
   expect(PANEL).toContain("Continue with GitHub");

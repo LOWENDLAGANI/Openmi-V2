@@ -28,8 +28,23 @@ export async function GET(request: Request) {
   // redirect_uri below has to be the URL the reader is actually on, because
   // it is compared byte for byte with the OAuth App's registered callback.
   const origin = requestOrigin(request);
-  const secure = origin.startsWith("https:");
   const url = new URL(request.url);
+  const redirectUri = oauthRedirectUri(origin);
+  const redirectOrigin = new URL(redirectUri).origin;
+
+  // The state cookie is host-only. If the reader arrived on an alias host
+  // (e.g. www. vs apex, or a preview URL) while NEXT_PUBLIC_SITE_URL points
+  // GitHub's callback at the canonical host, minting the cookie here would
+  // leave it missing on the callback host — causing an OAuth state mismatch.
+  // Hop to the callback origin first so the cookie and callback share one host.
+  if (redirectOrigin !== origin) {
+    const canonical = new URL(`${url.pathname}${url.search}`, redirectOrigin);
+    const hop = NextResponse.redirect(canonical);
+    hop.headers.set("cache-control", "no-store");
+    return hop;
+  }
+
+  const secure = origin.startsWith("https:");
   const returnTo = safeNextPath(url.searchParams.get("next"), origin);
   const session = await getSession();
 
@@ -60,9 +75,8 @@ export async function GET(request: Request) {
   }
 
   const state = randomBytes(24).toString("hex");
-  const response = NextResponse.redirect(
-    authorizeUrl(state, oauthRedirectUri(origin))
-  );
+  const response = NextResponse.redirect(authorizeUrl(state, redirectUri));
+  response.headers.set("cache-control", "no-store");
 
   response.cookies.set(STATE_COOKIE, state, {
     httpOnly: true,

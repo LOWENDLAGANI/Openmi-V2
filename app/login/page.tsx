@@ -32,11 +32,17 @@ function cleanRef(raw: string | undefined): string | null {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; deleted?: string; ref?: string }>;
+  searchParams: Promise<{
+    next?: string;
+    deleted?: string;
+    ref?: string;
+    error?: string;
+  }>;
 }) {
   const params = await searchParams;
   const next = safeNext(params.next);
   const ref = cleanRef(params.ref);
+  const callbackError = params.error?.trim() || null;
   const session = await getSession();
 
   if (session.state === "signed-in") redirect(next);
@@ -60,6 +66,15 @@ export default async function LoginPage({
       </header>
 
       <main className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center px-5 py-12 sm:px-6">
+        {callbackError && (
+          <p
+            role="alert"
+            className="mb-5 rounded-[var(--r-md)] border border-danger/25 bg-danger/8 px-4 py-2.5 text-center text-[13px] leading-relaxed text-danger"
+          >
+            {callbackError}
+          </p>
+        )}
+
         {ref && (
           <p
             role="status"

@@ -29,4 +29,16 @@ test("the sign-in form offers Google through the shared callback", () => {
 test("the callback exchanges the code for a session cookie", () => {
   expect(CALLBACK).toContain("exchangeCodeForSession(code)");
   expect(CALLBACK).toContain("safeNextPath");
+  expect(CALLBACK).toContain("requestOrigin(request)");
+  expect(CALLBACK).not.toContain("url.origin");
+  expect(CALLBACK).toContain('"cache-control", "no-store"');
+});
+
+test("google account binding keeps /auth/callback free of query params", () => {
+  const binding = readFileSync(
+    new URL("../components/GoogleAccountBinding.tsx", import.meta.url),
+    "utf8"
+  );
+  expect(binding).toContain("redirectTo: `${window.location.origin}/auth/callback`");
+  expect(binding).not.toContain("/auth/callback?next=");
 });

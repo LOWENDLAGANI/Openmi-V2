@@ -29,6 +29,7 @@ function back(request: NextRequest, key: string, value: string) {
   destination.searchParams.set(key, value);
 
   const response = NextResponse.redirect(destination);
+  response.headers.set("cache-control", "no-store");
   const clearOpts = {
     httpOnly: true,
     sameSite: "lax" as const,
